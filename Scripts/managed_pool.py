@@ -1,4 +1,4 @@
-"""Launch single-job Namespace hosts only for uncovered queued jobs."""
+"""Launch single-job macOS and Ubuntu hosts only for uncovered queued jobs."""
 import collections
 import concurrent.futures
 import datetime
@@ -7,10 +7,9 @@ import os
 import secrets
 import subprocess
 
-from managed_profiles import PROFILES, TARGET, capacity_group, identify, labels
+from managed_profiles import HOST_LIMITS, LINUX_LIMIT, PROFILES, TARGET, capacity_group, identify, labels, slot_limit
 
 HOST = 'setup-php/homebrew-php'
-MAX_HOSTS = 12
 BRANCH = 'feature/ephemeral-runner-pool'
 
 
@@ -68,15 +67,19 @@ def matching_profile(job):
     return candidates[0] if len(candidates) == 1 else None
 
 
-def plan_launches(protected, runners, jobs, capacity, linux_x64=0, linux_arm64=0):
+def plan_launches(protected, runners, jobs, capacity, linux_x64=0, linux_arm64=0, provider='namespace'):
     protected = set(protected)
     registered = {runner['name']: runner for runner in runners}
     consumed = {job.get('runner_name') for job in jobs if job['status'] != 'queued'}
     waiting = []
     occupied = collections.defaultdict(set)
+    budget = {'macos': capacity, 'x64': linux_x64, 'arm64': linux_arm64}
     for name in sorted(protected):
-        key, number = identify(name)
-        occupied[key].add(number)
+        key, owner, number = identify(name)
+        # Legacy names do not record a provider. Reserve them in either budget.
+        if owner in (None, provider):
+            occupied[key].add(number)
+            budget[capacity_group(key)] -= 1
         # Busy single-job hosts cannot take another job. Booting, reserved and
         # online-idle hosts can each cover one queued job without another VM.
         if name not in consumed and not registered.get(name, {}).get('busy', False):
@@ -90,9 +93,6 @@ def plan_launches(protected, runners, jobs, capacity, linux_x64=0, linux_arm64=0
     covered = dict(queued)
     deferred = dict(queued)
     planned = []
-    budget = {'macos': capacity, 'x64': linux_x64, 'arm64': linux_arm64}
-    for key, slots in occupied.items():
-        budget[capacity_group(key)] -= len(slots)
     unique = {job['id']: job for job in jobs}
     for job in sorted(unique.values(), key=lambda job: (job.get('created_at') or '', job['id'])):
         if job['status'] != 'queued' or job.get('runner_name'):
@@ -111,7 +111,7 @@ def plan_launches(protected, runners, jobs, capacity, linux_x64=0, linux_arm64=0
         if budget[group] <= 0:
             deferred[key] += 1
             continue
-        number = next(slot for slot in range(1, PROFILES[key]['limit'] + 1) if slot not in occupied[key])
+        number = next(slot for slot in range(1, slot_limit(key, provider) + 1) if slot not in occupied[key])
         occupied[key].add(number)
         planned.append((key, number))
         budget[group] -= 1
@@ -134,25 +134,28 @@ def refresh_registration(name):
     del registration
 
 
-def launch(number, now, key):
+def launch(number, now, key, provider='namespace'):
     profile = PROFILES[key]
-    pool = profile['prefix'] + f's{number}-' + now.strftime('%Y%m%d-%H%M%S-') + secrets.token_hex(3)
+    pool = profile['prefix'] + f'{provider}-s{number}-' + now.strftime('%Y%m%d-%H%M%S-') + secrets.token_hex(3)
     create_environment(pool)
     refresh_registration(pool)
     gh(f'repos/{HOST}/actions/workflows/{profile["workflow"]}/dispatches', 'POST',
-       {'ref': BRANCH, 'inputs': {'pool': pool, 'image': profile['image']}})
+       {'ref': BRANCH, 'inputs': {'pool': pool, 'image': profile['images'][provider]}})
     print(f'Dispatched {key} slot {number}: {pool}', flush=True)
 
 
 def maintain():
-    capacity = int(os.environ.get('HOST_CAPACITY', str(MAX_HOSTS)))
+    provider = os.environ.get('HOST_PROVIDER', 'namespace')
+    if provider not in HOST_LIMITS:
+        raise ValueError('Unknown runner host provider')
+    limit = HOST_LIMITS[provider]
+    capacity = int(os.environ.get('HOST_CAPACITY', str(limit)))
+    if not 0 <= capacity <= limit:
+        raise ValueError(f'HOST_CAPACITY for {provider} must be between zero and {limit}')
     linux_x64 = int(os.environ.get('LINUX_X64_CAPACITY', '0'))
     linux_arm64 = int(os.environ.get('LINUX_ARM64_CAPACITY', '0'))
-    if not 0 <= capacity <= MAX_HOSTS:
-        raise ValueError('HOST_CAPACITY must be between zero and twelve')
-    for key, count in (('linux-x64', linux_x64), ('linux-arm64', linux_arm64)):
-        if not 0 <= count <= PROFILES[key]['limit']:
-            raise ValueError(f'Invalid capacity for {key}: {count}')
+    if not (0 <= linux_x64 <= LINUX_LIMIT and 0 <= linux_arm64 <= LINUX_LIMIT):
+        raise ValueError(f'Linux capacities must be between zero and {LINUX_LIMIT}')
     dry_run = os.environ.get('DRY_RUN', 'false').lower() == 'true'
     now = datetime.datetime.now(datetime.timezone.utc)
     since = (now - datetime.timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -196,16 +199,17 @@ def maintain():
             if not dry_run:
                 gh(f"repos/{HOST}/actions/runs/{run['id']}/cancel", 'POST')
                 print(f'Cancelled stale queued host {name}', flush=True)
-    planned, queued, covered, deferred = plan_launches(protected, runners, jobs, capacity, linux_x64, linux_arm64)
+    planned, queued, covered, deferred = plan_launches(
+        protected, runners, jobs, capacity, provider=provider, linux_x64=linux_x64, linux_arm64=linux_arm64)
     print(json.dumps({'queued_jobs': queued, 'covered_by_existing_hosts': covered,
                       'active_hosts': len(active), 'reserved_hosts': len(protected),
-                      'host_capacity': capacity, 'linux_x64_capacity': linux_x64,
-                      'linux_arm64_capacity': linux_arm64, 'launching_slots': planned,
+                      'linux_x64_capacity': linux_x64, 'linux_arm64_capacity': linux_arm64,
+                      'host_provider': provider, 'host_capacity': capacity, 'launching_slots': planned,
                       'capacity_deferred': deferred, 'dry_run': dry_run}), flush=True)
     if dry_run or not planned:
         return
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-        results = [executor.submit(launch, number, now, key) for key, number in planned]
+        results = [executor.submit(launch, number, now, key, provider) for key, number in planned]
         errors = []
         for result in results:
             try:

@@ -15,10 +15,16 @@ on:
         required: true
         type: string
       image:
-        description: Namespace host image matching the runner profile
+        description: Native host image matching the runner profile
         required: true
         type: choice
         options:
+          - blacksmith-6vcpu-macos-15
+          - blacksmith-6vcpu-macos-26
+          - blacksmith-6vcpu-macos-27
+          - blacksmith-4vcpu-ubuntu-2404
+          - blacksmith-4vcpu-ubuntu-2204
+          - blacksmith-4vcpu-ubuntu-2204-arm
           - nscloud-macos-sequoia-stable-arm64-4x7
           - nscloud-macos-tahoe-arm64-4x7
           - nscloud-macos-goldengate-arm64-4x7
@@ -57,6 +63,7 @@ jobs:
           python-version: '3.13'
       - name: Serve one job and stop the host
         env:
+          POOL_IMAGE: ${{ inputs.image }}
           POOL: ${{ inputs.pool }}
           RUNNER_REGISTRATION_TOKEN: ${{ secrets.RUNNER_REGISTRATION_TOKEN }}
         run: python Scripts/managed_runner.py
