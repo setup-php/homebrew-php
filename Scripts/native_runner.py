@@ -17,7 +17,10 @@ from runner_pool import child_environment, download_runner, validate_host
 def profile(image, hosted):
     if bool(image) == bool(hosted):
         raise ValueError('Select exactly one image or hosted profile')
-    if image in ('blacksmith-4vcpu-ubuntu-2404-arm', 'nscloud-ubuntu-24.04-arm64-16x32') or hosted == 'linux24-arm64':
+    # Earlier controllers can still request the previous size for the same OS and architecture.
+    if image and image.startswith('nscloud-ubuntu-') and image.endswith('-16x32'):
+        image = image.removesuffix('-16x32') + '-8x16'
+    if image in ('blacksmith-4vcpu-ubuntu-2404-arm', 'nscloud-ubuntu-24.04-arm64-8x16') or hosted == 'linux24-arm64':
         return 'ubuntu-24.04', 'arm64'
     if hosted:
         spec = hosted_profiles.PROFILES[hosted]

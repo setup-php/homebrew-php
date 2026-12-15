@@ -11,7 +11,7 @@ import native_runner as native
 
 class NativeHost(unittest.TestCase):
     def test_arm64_requires_native_image(self):
-        for image in ('blacksmith-4vcpu-ubuntu-2404-arm', 'nscloud-ubuntu-24.04-arm64-16x32'):
+        for image in ('blacksmith-4vcpu-ubuntu-2404-arm', 'nscloud-ubuntu-24.04-arm64-8x16', 'nscloud-ubuntu-24.04-arm64-16x32'):
             self.assertEqual(native.profile(image, ''), ('ubuntu-24.04', 'arm64'))
         self.assertEqual(native.profile('blacksmith-4vcpu-ubuntu-2404', ''), ('ubuntu-latest', 'x64'))
         self.assertEqual(native.profile('', 'linux24-arm64'), ('ubuntu-24.04', 'arm64'))

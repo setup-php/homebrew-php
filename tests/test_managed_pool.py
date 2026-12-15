@@ -219,12 +219,12 @@ class DemandPoolTests(unittest.TestCase):
     def test_namespace_linux_size_for_hosts_and_validation(self):
         for profile in PROFILES.values():
             if profile['system'] == 'Linux':
-                self.assertTrue(profile['images']['namespace'].endswith('-16x32'))
+                self.assertTrue(profile['images']['namespace'].endswith('-8x16'))
         workflows = Path(__file__).resolve().parents[1] / '.github/workflows'
         for path in workflows.glob('*-runner.yml'):
             for line in path.read_text().splitlines():
                 if line.strip().startswith('runs-on: nscloud-ubuntu-'):
-                    self.assertTrue(line.endswith('-16x32'), f'{path.name}: {line}')
+                    self.assertTrue(line.endswith('-8x16'), f'{path.name}: {line}')
 
     def test_native_linux_profiles_and_workflow_choices(self):
         workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/managed-runner.yml').read_text()

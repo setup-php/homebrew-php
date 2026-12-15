@@ -30,9 +30,13 @@ on:
           - nscloud-macos-tahoe-arm64-4x7
           - nscloud-macos-goldengate-arm64-4x7
           - nscloud-ubuntu-24.04-amd64-16x32
+          - nscloud-ubuntu-24.04-amd64-8x16
           - nscloud-ubuntu-22.04-amd64-16x32
+          - nscloud-ubuntu-22.04-amd64-8x16
           - nscloud-ubuntu-22.04-arm64-16x32
+          - nscloud-ubuntu-22.04-arm64-8x16
           - nscloud-ubuntu-24.04-arm64-16x32
+          - nscloud-ubuntu-24.04-arm64-8x16
 
 permissions:
   contents: read
@@ -40,7 +44,7 @@ permissions:
 jobs:
   validate:
     if: github.event_name == 'push'
-    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    runs-on: nscloud-ubuntu-24.04-amd64-8x16
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
