@@ -15,14 +15,14 @@ import time
 import urllib.request
 import zipfile
 
-VERSION = '2.338.2'
+VERSION = '2.339.0'
 ARCHES = {
-    'x64': ('ubuntu-24.04', 'baebf204307bac6193480852732f0aba2ae97b6c5597c244f4d5558390147c40'),
-    'arm64': ('ubuntu-24.04-arm', '670adb2f268fe21dcbb58b3db0e0aa9d5b3bddfe2c651481336e561ff86de945'),
+    'x64': ('ubuntu-24.04', 'f0838d46be1acab720e7d01fdb60ff7b3b5b6c763c3de9d045aadfcbbb4a1599'),
+    'arm64': ('ubuntu-24.04-arm', 'e129f0ffb318df105d5bfe077981e1e064fda500be5e9f115574f490d0e21429'),
 }
 MAC_ARCHES = {
-    'x64': '109fff505a34014a7e8d1acb850c33d404811102f572b8fb9788e2fff013cc49',
-    'arm64': '25a065af409ffa317ab4d5a3b614dd15fc9c40f2172bc1b35a1b1258e919a388',
+    'x64': 'c71fdd3b8544d96690619995332493c75e106f84784adbe215afc1e347e46763',
+    'arm64': '663c02b9a236af59c56083952e19e0e8a92db6118f6dd6bb57f65bb40085d1a0',
 }
 UBUNTU_VERSIONS = {
     'linux': '24.04',
@@ -39,7 +39,7 @@ MAC_ARM_PROFILES = {
     'macos-26-arm': ('macos-26', ['macos-26-arm64']),
 }
 PLATFORMS = (*UBUNTU_VERSIONS, 'macos-14', 'macos-15', *MAC_ARM_PROFILES, 'windows-2022')
-WINDOWS_CHECKSUM = 'a1f17aa987fc8158bc7521d284912267a0d01b7c2c4684b33c86783b5e8221cc'
+WINDOWS_CHECKSUM = '49e22434985b55afba13e17301bdb2a67eee043f5528f65f261a6e7dda2bfded'
 
 
 def host_spec(host_platform, arch):

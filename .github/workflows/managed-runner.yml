@@ -3,7 +3,7 @@ run-name: Managed runner ${{ inputs.pool }}
 
 on:
   push:
-    branches: [feature/ephemeral-runner-pool]
+    branches: [feature/managed-release-runners]
     paths:
       - .github/workflows/managed-runner.yml
       - Scripts/**
