@@ -48,12 +48,12 @@ def check_bottle_sandbox():
     print(f'Homebrew Linux sandbox verified: Landlock ABI {abi}.', flush=True)
 
 
-def serve_job(directory, env, log, accept_seconds=ACCEPT_SECONDS, max_seconds=MAX_SECONDS):
+def serve_job(directory, env, log, accept_seconds=ACCEPT_SECONDS, max_seconds=MAX_SECONDS, *, jit=None):
     started = time.monotonic()
     process = None
     try:
         previous = set((directory / '_diag').glob('Worker_*.log'))
-        process = start_runner(directory, None, env, log)
+        process = start_runner(directory, jit, env, log)
         assigned = False
         while True:
             result = process.poll()

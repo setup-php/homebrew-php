@@ -25,12 +25,14 @@ on:
           - blacksmith-4vcpu-ubuntu-2404
           - blacksmith-4vcpu-ubuntu-2204
           - blacksmith-4vcpu-ubuntu-2204-arm
+          - blacksmith-4vcpu-ubuntu-2404-arm
           - nscloud-macos-sequoia-stable-arm64-4x7
           - nscloud-macos-tahoe-arm64-4x7
           - nscloud-macos-goldengate-arm64-4x7
           - nscloud-ubuntu-24.04-amd64-16x32
           - nscloud-ubuntu-22.04-amd64-16x32
           - nscloud-ubuntu-22.04-arm64-16x32
+          - nscloud-ubuntu-24.04-arm64-16x32
 
 permissions:
   contents: read
@@ -45,7 +47,7 @@ jobs:
       - run: python3 -m unittest discover -s tests -v
 
   runner:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/managed-release-runners'
     needs: validate
     name: Single-job ${{ inputs.image }} runner
     runs-on: >-
@@ -65,5 +67,5 @@ jobs:
         env:
           POOL_IMAGE: ${{ inputs.image }}
           POOL: ${{ inputs.pool }}
-          RUNNER_REGISTRATION_TOKEN: ${{ secrets.RUNNER_REGISTRATION_TOKEN }}
-        run: python Scripts/managed_runner.py
+          RUNNER_JIT_CONFIG: ${{ secrets.RUNNER_JIT_CONFIG }}
+        run: python Scripts/native_runner.py

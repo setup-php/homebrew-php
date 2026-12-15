@@ -18,7 +18,7 @@ on:
         description: Native OS and architecture required by the queued job
         required: true
         type: choice
-        options: [macos15, macos26, xcode27, linux-x64, linux22-x64, linux-arm64]
+        options: [macos15, macos26, xcode27, linux-x64, linux22-x64, linux-arm64, linux24-arm64]
 
 permissions:
   contents: read
@@ -33,10 +33,10 @@ jobs:
       - run: python3 -m unittest discover -s tests -v
 
   runner:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/managed-release-runners'
     needs: validate
     name: Single-job ${{ inputs.profile }} runner
-    runs-on: ${{ fromJSON('{"macos15":"macos-15","macos26":"macos-26","xcode27":"xcode-27","linux-x64":"ubuntu-24.04","linux22-x64":"ubuntu-22.04","linux-arm64":"ubuntu-22.04-arm"}')[inputs.profile] }}
+    runs-on: ${{ fromJSON('{"macos15":"macos-15","macos26":"macos-26","xcode27":"xcode-27","linux-x64":"ubuntu-24.04","linux22-x64":"ubuntu-22.04","linux-arm64":"ubuntu-22.04-arm","linux24-arm64":"ubuntu-24.04-arm"}')[inputs.profile] }}
     timeout-minutes: 360
     environment: ${{ inputs.pool }}
     steps:
@@ -50,5 +50,5 @@ jobs:
         env:
           POOL: ${{ inputs.pool }}
           HOSTED_PROFILE: ${{ inputs.profile }}
-          RUNNER_REGISTRATION_TOKEN: ${{ secrets.RUNNER_REGISTRATION_TOKEN }}
-        run: python Scripts/hosted_runner.py
+          RUNNER_JIT_CONFIG: ${{ secrets.RUNNER_JIT_CONFIG }}
+        run: python Scripts/native_runner.py

@@ -88,7 +88,7 @@ jobs:
         - macos-26-arm
         - windows-2022
       provider:
-        description: Provider for Ubuntu 24.04 x64 hosts
+        description: Provider for native Ubuntu hosts
         type: choice
         options:
         - github
