@@ -1,9 +1,9 @@
 class PhpAT87DebugZts < Formula
   desc "General-purpose scripting language"
   homepage "https://www.php.net/"
-  url "https://github.com/php/php-src/archive/70841cd5a268ba90d1f399f7be9f728b6924e923.tar.gz?commit=70841cd5a268ba90d1f399f7be9f728b6924e923"
+  url "https://github.com/php/php-src/archive/6e03759ceead90a050967e281feaf6e640f3b7de.tar.gz?commit=6e03759ceead90a050967e281feaf6e640f3b7de"
   version "8.7.0"
-  sha256 "79d15af4e45651a74147be660ff80dcc58153273c6b03ea2b0b996fe10a59963"
+  sha256 "a0e159f0282bc9376e67959d502b24fd3ef0ee27b704197554f3677e04153b85"
   license all_of: [
     "PHP-3.01",
 
@@ -28,17 +28,17 @@ class PhpAT87DebugZts < Formula
     "TCL",                   # 7
     "Zlib",                  # 8
   ]
-  revision 1
+  revision 2
 
   bottle do
     root_url "https://ghcr.io/v2/shivammathur/php"
-    rebuild 32
-    manifest_sha256 "acc3b07be3b5b304c7b901e74216f589886b88fc7ee8cf36160e0e65ca6ddd57"
-    sha256 arm64_golden_gate: "167842809ed460f76944192ee9e1dca09099d15af3f7f59f41841237a3f1cf1e"
-    sha256 arm64_tahoe:       "eb31d5af52f98c5be11052d222a2d549c7113a3ace9b7d8e561f915ce3907ce1"
-    sha256 arm64_sequoia:     "902c42e19937ae95f4c0e45a69b3bd5bfe0399fdb8d26efde576afc997987120"
-    sha256 arm64_linux:       "ebf0af30df5c51e0ca18cfe9364766712977655431597485a76ff8efe80705e8"
-    sha256 x86_64_linux:      "129c8b2046e406e69b1821b10b97973179946acd692209306e7020253eaff07d"
+    rebuild 1
+    manifest_sha256 "fc05d372f5ad9208878215b160a96cdb2b9abdebde12296f4ea57b9bc7ef0acf"
+    sha256 arm64_golden_gate: "0a62e712ec0c93465dcc7555403d92962c8f9ca05eb403f17d78b6e087852672"
+    sha256 arm64_tahoe:       "ae304b9920a7f80c0b82db1a77f9f6002be070248c90174e9166edc348e7f9d2"
+    sha256 arm64_sequoia:     "a8385dd5f70889b5b47f94aec44f2a51f6b7a1bd10b21e407fb4acc67301dad2"
+    sha256 arm64_linux:       "412279f2d9b7bdfe86269077d979045be0e3a1181f44b043bbb8c74046fe043a"
+    sha256 x86_64_linux:      "8905ee072a1158c0b8ab26ca147bdc8d688d0d37f486660be0195c015e9ed35b"
   end
 
   keg_only :versioned_formula
@@ -56,7 +56,7 @@ class PhpAT87DebugZts < Formula
   depends_on "freetds"
   depends_on "gd"
   depends_on "gmp"
-  depends_on "icu4c@78"
+  depends_on "icu4c@79"
   depends_on "libpq"
   depends_on "libsodium"
   depends_on "libzip"
@@ -425,26 +425,17 @@ class PhpAT87DebugZts < Formula
       </FilesMatch>
     EOS
 
-    begin
-      pid = spawn formula_opt_bin("httpd")/"httpd", "-X", "-f", "#{testpath}/httpd.conf"
+    # With -X, Apache runs server cleanup in the same process after child cleanup has freed TSRM.
+    httpd = formula_opt_bin("httpd")/"httpd"
+    with_test_process(httpd, "-DFOREGROUND", "-f", testpath/"httpd.conf", signal: "-TERM", pgroup: true) do
       sleep 10
       assert_match expected_output, shell_output("curl -s 127.0.0.1:#{port}")
+    end
 
-      Process.kill("TERM", pid)
-      Process.wait(pid)
-
-      fpm_pid = spawn sbin/"php-fpm", "-y", "fpm.conf"
-      pid = spawn formula_opt_bin("httpd")/"httpd", "-X", "-f", "#{testpath}/httpd-fpm.conf"
-      sleep 10
-      assert_match expected_output, shell_output("curl -s 127.0.0.1:#{port}")
-    ensure
-      if pid
-        Process.kill("TERM", pid)
-        Process.wait(pid)
-      end
-      if fpm_pid
-        Process.kill("TERM", fpm_pid)
-        Process.wait(fpm_pid)
+    with_test_process(sbin/"php-fpm", "-y", "fpm.conf") do
+      with_test_process(httpd, "-X", "-f", testpath/"httpd-fpm.conf") do
+        sleep 10
+        assert_match expected_output, shell_output("curl -s 127.0.0.1:#{port}")
       end
     end
   end
