@@ -1,21 +1,21 @@
 class PhpAT56Debug < Formula
   desc "General-purpose scripting language"
   homepage "https://secure.php.net/"
-  url "https://github.com/shivammathur/php-src-backports/archive/25fce28ca29c7bea677695e50c5ed52139122d20.tar.gz"
+  url "https://github.com/shivammathur/php-src-backports/archive/04fbf9492ad4e7f443392f7a69622af95e3f1188.tar.gz"
   version "5.6.40"
-  sha256 "779061ac26e633a1fd52317531a8473bf89872408540ee708d8e3fa285a89538"
+  sha256 "35083c568742a97aaf77aeed8f7d1934ab79aa4d66f0c1ccaff0cccad3a47499"
   license "PHP-3.01"
-  revision 20
+  revision 21
 
   bottle do
     root_url "https://ghcr.io/v2/shivammathur/php"
-    rebuild 3
-    manifest_sha256 "b97a53a5e35c87195ecfc8a0453e33eb58ceff352f96725db076f06d04bca65f"
-    sha256 arm64_golden_gate: "cf2081db0b7fc05f56f43ce8628e453a58f360e76b898a44a2ff74f0e333254f"
-    sha256 arm64_tahoe:       "2a2210f9d110ee04156073872c202612926ee02e855575fa1e0a59ba34bf64c9"
-    sha256 arm64_sequoia:     "95241b4e3c44d2b9b06e958f161073bcd834f8f4e4ecb516eb0718eea13fa27a"
-    sha256 arm64_linux:       "1084a8e97b90d3aa3b2803a2f3d173297621212a6eb8d0f31282f582077190c2"
-    sha256 x86_64_linux:      "7906d3f67ef4f29ca9a48aa3504b58a967f90c6a9ed39684d0e4623648a46b89"
+    rebuild 1
+    manifest_sha256 "e7bd295c90530949d61ccb2c9119e2e0226316c35a14f597c4c96ecf7638967a"
+    sha256 arm64_golden_gate: "d407866744f681c43f38f8dae9d566599da5ccc0c6c13aa7399aedbf8e1573bd"
+    sha256 arm64_tahoe:       "540f8c7302fe04facac7a260b802d418190043b8c524f7083c62c0bda95f6b4c"
+    sha256 arm64_sequoia:     "c77e5230e725c209e9efc0a2ddb32279558d03e160f883edfe05cd168aeaf319"
+    sha256 arm64_linux:       "6c35f417df85ee32f7249b7033c7b15dd0471fba3ff03d3001ca9eb32f83084a"
+    sha256 x86_64_linux:      "4b9d59328fea21f094c8282f97d9d4301050bcd8ee79db10578b0a0c999bb38a"
   end
 
   keg_only :versioned_formula
@@ -71,8 +71,6 @@ class PhpAT56Debug < Formula
   end
 
   def install
-    inreplace "pear/Makefile.frag", "http://pear.php.net/", "https://pear.php.net/"
-
     # The runtime probe can misdetect glibc's POSIX readdir_r in build containers.
     ENV["ac_cv_what_readdir_r"] = "POSIX" if OS.linux?
 
